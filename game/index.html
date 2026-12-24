@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1510">
+<title>千古阵决胜 · 两军对垒</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%231a1510'/><rect x='10' y='10' width='44' height='44' fill='none' stroke='%23d9a441' stroke-width='4'/><text x='32' y='46' font-size='36' text-anchor='middle' fill='%23d9a441'>阵</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ 首页（极简 4 元素） ============ -->
+  <section id="screen-home" class="screen active">
+    <div class="home-bg"></div>
+    <div class="home-content">
+      <div class="title-block compact">
+        <div class="title-seal">阵</div>
+        <h1>千古阵决胜</h1>
+        <p class="subtitle">一兵一卒皆粒子 · 一阵一旗决胜负</p>
+      </div>
+      <div class="home-progress"><span id="home-progress">第 1 关 · ★☆☆</span><span class="home-streak" id="home-streak">🔥 0</span></div>
+      <div class="home-minimal">
+        <button class="btn btn-primary big" id="btn-campaign">开始闯关</button>
+        <div class="home-pair">
+          <button class="btn home-slot locked" id="btn-home-troops">兵力 <b id="home-troops-val">默认 12</b></button>
+          <button class="btn home-slot locked" id="btn-home-form">选阵 <b id="home-form-val">长蛇阵</b></button>
+        </div>
+        <button class="btn btn-primary big" id="btn-home-battle">开 战</button>
+      </div>
+      <p class="home-tip" id="home-tip">新手？直接点「开战」，三分钟上手</p>
+      <div class="home-more" id="home-more" style="display:none">
+        <button class="mini-btn" data-action="custom">自定义</button>
+        <button class="mini-btn" data-action="turn">回合</button>
+        <button class="mini-btn" data-action="sandbox">沙盒</button>
+        <button class="mini-btn" data-action="codex">兵谱</button>
+        <button class="mini-btn" data-action="appearance">外观</button>
+        <button class="mini-btn" data-action="records">战绩</button>
+        <button class="mini-btn" id="btn-daily">每日一关</button>
+        <button class="mini-btn" id="btn-more-toggle">更多 ▴</button>
+      </div>
+      <button class="more-entry" id="btn-more-entry">高级 ⚙</button>
+    </div>
+  </section>
+
+  <!-- ============ 关卡地图 ============ -->
+  <section id="screen-levels" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" data-back="home">‹ 返回</button>
+      <h3>闯关地图</h3>
+      <label class="mini-toggle"><input type="checkbox" id="chk-coach" checked> 助教</label>
+    </header>
+    <div class="scroll-area">
+      <div class="level-intro" id="level-intro"></div>
+      <div class="level-map" id="level-map"></div>
+    </div>
+  </section>
+
+  <!-- ============ 设置 ============ -->
+  <section id="screen-setup" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" data-back="home">‹ 返回</button>
+      <h3>布阵设置</h3>
+      <button class="icon-btn" id="setup-reset">重置</button>
+    </header>
+    <div class="scroll-area">
+      <div class="form-group">
+        <label>对局模式</label>
+        <div class="seg" id="seg-mode">
+          <button class="seg-btn active" data-value="auto">自动推演</button>
+          <button class="seg-btn" data-value="turn">回合指挥</button>
+          <button class="seg-btn" data-value="sandbox">AI 沙盒</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>我方人数 <span class="val" id="val-p-count">60</span></label>
+        <input type="range" id="rng-p-count" min="10" max="500" value="60" step="5">
+        <div class="hint">预算 <span id="val-p-budget">60</span> 点 · 前后排建议：前排步兵枪兵，后排弓兵策士</div>
+      </div>
+      <div class="form-group">
+        <label>敌方人数 <span class="val" id="val-e-count">60</span></label>
+        <input type="range" id="rng-e-count" min="10" max="500" value="60" step="5">
+        <label class="checkbox"><input type="checkbox" id="chk-fair" checked> 公平兵力（双方预算相等）</label>
+      </div>
+
+      <div class="form-group">
+        <label>兵种比例 <button class="mini-btn" id="btn-average">平均分配</button></label>
+        <div class="troop-grid" id="troop-grid"></div>
+        <div class="budget-bar"><div id="budget-fill"></div></div>
+        <div class="hint" id="troop-hint">总预算 60 点，步 1 / 枪 1 / 骑 2 / 弓 1.2 / 策 3</div>
+      </div>
+
+      <div class="form-group">
+        <label>我方阵法 <button class="mini-btn" id="btn-recommend">推荐阵型</button></label>
+        <div class="seg wrap" id="seg-formation"></div>
+      </div>
+
+      <div class="form-group">
+        <label>阵旗（最多5面，主将旗必带）</label>
+        <div class="seg wrap" id="seg-flags"></div>
+      </div>
+
+      <div class="form-group two-col">
+        <div>
+          <label>战场</label>
+          <select id="sel-terrain">
+            <option value="plain">平原</option>
+            <option value="mountain">山地</option>
+            <option value="forest">林地</option>
+            <option value="river">河谷</option>
+          </select>
+        </div>
+        <div>
+          <label>节奏</label>
+          <select id="sel-speed">
+            <option value="0.5">慢</option>
+            <option value="1" selected>正常</option>
+            <option value="2">快</option>
+            <option value="4">极快</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group two-col">
+        <div>
+          <label>AI 难度</label>
+          <select id="sel-difficulty">
+            <option value="recruit">新兵</option>
+            <option value="captain" selected>校尉</option>
+            <option value="strategist">军师</option>
+            <option value="ghost">鬼谋</option>
+          </select>
+        </div>
+        <div>
+          <label>AI 性格</label>
+          <select id="sel-personality">
+            <option value="steady">稳守型</option>
+            <option value="assault" selected>突袭型</option>
+            <option value="trickster">诡变型</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>兵法卡（每方一张）</label>
+        <select id="sel-card">
+          <option value="none">无</option>
+          <option value="drum">擂鼓：首次冲锋 +10%</option>
+          <option value="palisade">拒马：枪兵反骑 +20%</option>
+          <option value="archery">神射：弓兵首次齐射 +1射程</option>
+          <option value="decoy">疑兵：开局两个幻影</option>
+          <option value="qimen">奇门：八卦换阵冷却 -1</option>
+        </select>
+      </div>
+    </div>
+    <footer class="bottombar">
+      <button class="btn btn-primary wide" id="btn-to-deploy">进入布阵 ›</button>
+    </footer>
+  </section>
+
+  <!-- ============ 布阵 ============ -->
+  <section id="screen-deploy" class="screen">
+    <header class="topbar compact">
+      <button class="icon-btn" data-back="setup">‹ 返回</button>
+      <div class="deploy-info">
+        <span id="deploy-side">我方 <b>60</b> / 敌方 <b>60</b></span>
+        <span id="deploy-formation">阵法：三才阵</span>
+      </div>
+      <button class="icon-btn" data-action="codex">兵谱</button>
+    </header>
+    <div class="battlefield-wrap" id="deploy-wrap">
+      <canvas id="deploy-canvas"></canvas>
+      <div class="field-overlay" id="deploy-overlay"></div>
+      <div class="zoom-hint">双指/滚轮缩放 · 拖动平移</div>
+    </div>
+    <div class="deploy-controls">
+      <div class="card-row" id="deploy-cards"></div>
+      <div class="action-row">
+        <button class="mini-btn" id="btn-auto-place">一键铺阵</button>
+        <button class="mini-btn" id="btn-undo">撤销</button>
+        <button class="mini-btn" id="btn-reset-place">归位</button>
+        <button class="mini-btn" id="btn-random-enemy">随机敌军</button>
+        <button class="btn btn-primary" id="btn-start-battle">开战</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 战斗 ============ -->
+  <section id="screen-battle" class="screen">
+    <header class="battle-header">
+      <div class="integrity-row">
+        <span>我方 <b id="p-integrity">100%</b></span>
+        <div class="integrity-bar"><div id="p-int-fill"></div></div>
+      </div>
+      <div class="integrity-row">
+        <span>敌方 <b id="e-integrity">100%</b></span>
+        <div class="integrity-bar enemy"><div id="e-int-fill"></div></div>
+      </div>
+      <div class="battle-meta">
+        <span id="battle-timer">00:00</span>
+        <span id="battle-phase">擂鼓</span>
+        <span class="streak" id="battle-streak">🔥 0</span>
+        <button class="icon-btn" id="btn-hint" title="助教提示">💡 提示</button>
+        <button class="icon-btn" id="btn-commentary-toggle" title="解说">💬</button>
+      </div>
+    </header>
+    <div class="commentary" id="commentary-box"></div>
+    <div class="battlefield-wrap" id="battle-wrap">
+      <canvas id="battle-canvas"></canvas>
+      <div class="counter-tip" id="counter-tip"></div>
+      <div class="big-banner" id="big-banner"></div>
+    </div>
+    <footer class="battle-controls">
+      <div class="control-row">
+        <button class="ctrl-btn" id="btn-pause">⏸ 暂停</button>
+        <button class="ctrl-btn" id="btn-speed">1×</button>
+        <button class="ctrl-btn" id="btn-skip">⏭ 关键</button>
+      </div>
+      <div class="control-row">
+        <button class="ctrl-btn order" id="btn-order-rush">⚡ 急袭 <small id="cnt-rush">3</small></button>
+        <button class="ctrl-btn order" id="btn-order-hold">🛡 固守 <small id="cnt-hold">3</small></button>
+        <button class="ctrl-btn order" id="btn-order-switch">🔄 换阵 <small id="cnt-switch">3</small></button>
+      </div>
+      <div class="control-row" id="turn-action-row" style="display:none">
+        <button class="ctrl-btn turn-action active" data-turn-action="move" title="移动小队：1点">移动</button>
+        <button class="ctrl-btn turn-action" data-turn-action="attack" title="攻击：1点">攻击</button>
+        <button class="ctrl-btn turn-action" data-turn-action="shoot" title="远程射击：1点">射击</button>
+        <button class="ctrl-btn turn-action" data-turn-action="spell" title="策士施法：2点">施法</button>
+        <button class="ctrl-btn turn-action" data-turn-action="reserve" title="投入预备队：1点">预备队</button>
+        <button class="ctrl-btn turn-action" data-turn-action="hold" title="固守：0点">固守</button>
+      </div>
+      <div class="control-row" id="turn-controls" style="display:none">
+        <span class="turn-label">号令 <b id="turn-points">3</b>/3 · 回合 <b id="turn-num">1</b>/10</span>
+        <button class="ctrl-btn" id="btn-turn-end">结束回合</button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ============ 结算 ============ -->
+  <section id="screen-result" class="screen">
+    <div class="scroll-area center">
+      <div class="result-banner" id="result-banner">胜利</div>
+      <div class="star-row" id="star-row">☆☆☆</div>
+      <p class="result-reason" id="result-reason"></p>
+      <div class="result-grid" id="result-grid"></div>
+      <div class="result-section" id="coach-review-section">
+        <h4>助教点评</h4>
+        <ul id="coach-review-list"></ul>
+      </div>
+      <div class="result-section">
+        <h4>阵完整度曲线</h4>
+        <canvas id="chart-canvas" width="600" height="140"></canvas>
+      </div>
+      <div class="result-section">
+        <h4>军师复盘</h4>
+        <ul id="review-list"></ul>
+      </div>
+      <div class="result-section" id="report-section">
+        <h4>今日战报</h4>
+        <canvas id="report-canvas" width="640" height="820"></canvas>
+        <div class="report-actions">
+          <button class="mini-btn" id="btn-report-save">保存战报图</button>
+          <button class="mini-btn" id="btn-report-copy">复制分享文案</button>
+          <span class="report-hint" id="report-hint">同一天全服同题 · 分享不剧透阵型</span>
+        </div>
+      </div>
+      <div class="result-section">
+        <h4>时间轴回放</h4>
+        <input type="range" id="replay-slider" min="0" max="100" value="100">
+        <div class="replay-controls">
+          <button class="mini-btn" id="btn-replay-play">▶ 回放</button>
+          <span id="replay-time">--</span>
+        </div>
+        <canvas id="replay-canvas" width="600" height="240"></canvas>
+      </div>
+      <div class="result-actions">
+        <button class="btn" id="btn-retry-stars">再挑战拿三星</button>
+        <button class="btn btn-primary" id="btn-result-home">返回首页</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 兵谱 ============ -->
+  <section id="screen-codex" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" data-back="home">‹ 返回</button>
+      <h3>兵谱</h3>
+      <span></span>
+    </header>
+    <div class="codex-tabs" id="codex-tabs">
+      <button class="active" data-tab="formation">阵法</button>
+      <button data-tab="unit">兵种</button>
+      <button data-tab="flag">阵旗</button>
+    </div>
+    <div class="scroll-area" id="codex-list"></div>
+  </section>
+
+  <!-- ============ 外观 ============ -->
+  <section id="screen-appearance" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" data-back="home">‹ 返回</button>
+      <h3>外观配色</h3>
+      <button class="icon-btn" id="btn-color-reset">恢复默认</button>
+    </header>
+    <div class="scroll-area">
+      <div class="form-group">
+        <label>预设主题</label>
+        <div class="seg wrap" id="theme-seg"></div>
+      </div>
+      <div class="preview-box">
+        <canvas id="preview-canvas" width="600" height="200"></canvas>
+      </div>
+      <div class="form-group">
+        <label>颜色项目</label>
+        <div class="color-grid" id="color-grid"></div>
+      </div>
+      <div class="action-row wrap">
+        <button class="mini-btn" id="btn-color-random">随机配色</button>
+        <button class="mini-btn" id="btn-color-export">导出配色</button>
+        <button class="mini-btn" id="btn-color-import">导入配色</button>
+        <label class="checkbox"><input type="checkbox" id="chk-colorblind"> 色盲友好模式</label>
+        <label class="checkbox"><input type="checkbox" id="chk-lowperf"> 电池友好模式（减少特效）</label>
+        <label class="checkbox"><input type="checkbox" id="chk-audio" checked> 音效</label>
+      </div>
+      <div class="color-code" id="color-code" style="display:none"></div>
+    </div>
+  </section>
+
+  <!-- ============ 战绩 ============ -->
+  <section id="screen-records" class="screen">
+    <header class="topbar">
+      <button class="icon-btn" data-back="home">‹ 返回</button>
+      <h3>战绩</h3>
+      <button class="icon-btn" id="btn-clear-records">清空</button>
+    </header>
+    <div class="scroll-area" id="records-list"></div>
+  </section>
+
+  <!-- ============ 弹窗 ============ -->
+  <div id="modal" class="modal">
+    <div class="modal-box">
+      <h4 id="modal-title">提示</h4>
+      <p id="modal-body"></p>
+      <div class="modal-actions" id="modal-actions"></div>
+    </div>
+  </div>
+
+  <!-- ============ 教学气泡 ============ -->
+  <div id="tutorial-bubble" class="tutorial-bubble" style="display:none">
+    <span id="tutorial-text"></span>
+    <button id="tutorial-next">知道了</button>
+  </div>
+
+  <!-- ============ 新功能手指引导 ============ -->
+  <div id="guide-layer" class="guide-layer" style="display:none">
+    <div class="guide-finger">☝</div>
+    <div class="guide-text" id="guide-text"></div>
+  </div>
+
+</div>
+<script src="data.js"></script>
+<script src="levels.js"></script>
+<script src="coach.js"></script>
+<script src="engine.js"></script>
+<script src="renderer.js"></script>
+<script src="audio.js"></script>
+<script src="v15.js"></script>
+<script src="bingfa.js"></script>
+<script src="zhanshu.js"></script>
+<script src="shiji.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

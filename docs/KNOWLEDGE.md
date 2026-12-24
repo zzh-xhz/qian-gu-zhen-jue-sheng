@@ -84,3 +84,13 @@
 - [2026-11-25] [主AI/文案] 敌我双方都播"发现阵法弱点"难以分辨，改为"你打中了敌军七寸！"与"小心！敌军盯上了我方七寸——"。
 - [2026-11-25] [主AI/UI] 教学气泡在开战后残留：原因是 `tutorial-next` 用 setTimeout 延迟显示下一条。新增 `hideTutorial(true)` 强制清理 timer 与队列，`startBattle` 调用它。
 - [2026-11-25] [主AI/测试] 浏览器 HTTP 缓存会导致改了 JS 却看不到效果（HTML 加 query 参数不会让 JS 文件失效）。验证前必须 `playwright-cli close` 再 `open`，或检查函数源码确认加载的是新版本。
+
+## 部署与联调排查（2026-12-24）
+
+- [2026-12-24] [主AI/踩坑] `config.*.flags` 混用了两种数据契约：关卡初始是「类型名数组」`['commander']`，`rebuildDeployEngine()`/`startBattle()` 又把「阵旗实例数组」`[{type,x,y}]` 回写进同一字段。`buildSide()` 按前者读、`D.FLAGS[]` 按后者查，回写之后二次调用就把类型包成对象 → `D.FLAGS[f.type]` 为 undefined，部署界面读 `.icon`/`.radius` 抛 TypeError，战斗里旗一面试不出。教训：同一字段被两种形态写入时，消费端必须做形态归一化（字符串取自身、对象取 `.type`），不能假设写入口径唯一。
+- [2026-12-24] [主AI/踩坑] 同一根因还让兵法「道」评分少 10 分：`indexOf('commander')` 对实例数组恒为 -1，主将旗加成静默失效。数组类评分项（`.length` / `.indexOf`）对元素形态敏感，必须先归一化再统计。实测修复前 68、修复后 78，与关卡原始配置基线一致。
+- [2026-12-24] [主AI/测试] 浏览器回归不能只跑「进入战斗」：`btn-auto-place`（一键铺阵）这类会重跑 `buildSide()` 的按钮是本 bug 的触发点，只跑开战流程会漏测。排查此类「字段被二次消费」的问题，最有效的手段是**对照实验**：同一关卡分别点击触发按钮与不点击，对比中间状态。
+- [2026-12-24] [主AI/测试] `playwright-cli` daemon 偶发 "Target crashed"（与本机已有 Chrome 实例的用户目录冲突）。绕过方式：直接用 `playwright-core` 的 `chromium.launch({ channel: 'chrome' })` 写 Node 脚本跑，能力等价且更可控（可自行监听 console/pageerror/requestfailed）。
+- [2026-12-24] [主AI/测试] 用 Playwright 造进度时，先 `page.goto()` 再 `page.evaluate()` 写 localStorage，否则在 about:blank 上写会抛 `SecurityError: Access is denied`；写完要 `reload()` 让应用重新读取进度。
+- [2026-12-24] [主AI/部署] GitHub Pages 发布：`zzh-xhz.github.io` 用户站点仓库已被其他项目占用，故新建项目仓库 `qian-gu-zhen-jue-sheng` 并把 Pages 源设为 `main` 分支根目录。API 建仓时 `auto_init:true` 会先产生一个 README 提交，直接 `push` 会被拒；正确做法是 `git fetch origin main && git reset --soft origin/main` 后重新提交。
+- [2026-12-24] [主AI/部署] git 推送认证不要把 `x-access-token` 当密码填进 remote URL（那是账号占位符，会报 "Invalid username or token"）。用 `GIT_ASKPASS` 脚本返回真实 token 更安全，避免 token 落进 `.git/config`。
